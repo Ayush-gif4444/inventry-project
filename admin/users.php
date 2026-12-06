@@ -2,8 +2,14 @@
 
 require_once "../config/db.php";
 
-$sql = "SELECT id, full_name, email, role, created_at
-        FROM users";
+$sql = "SELECT
+            u.user_id AS id,
+            u.full_name,
+            u.email,
+            r.role_name AS role,
+            u.created_at
+        FROM users u
+        INNER JOIN roles r ON u.role_id = r.role_id";
 
 $result = $conn->query($sql);
 

@@ -2,9 +2,32 @@
 <?php
 session_start();
 
+// Load config and security helpers
+require_once __DIR__ . "/config/db.php";
+
+// Enforce HTTPS in production
+enforceHTTPS();
+
 // Protect the dashboard
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
+    exit();
+}
+
+// Check session timeout
+if (isSessionExpired()) {
+    $_SESSION = [];
+    session_destroy();
+    header("Location: login.php?expired=1");
+    exit();
+}
+
+// Update session activity
+updateSessionActivity();
+
+// Check email verification
+if (EMAIL_VERIFY_REQUIRED && empty($_SESSION['email_verified'])) {
+    header("Location: verify-email.php");
     exit();
 }
 
@@ -61,7 +84,7 @@ $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
             <a href="#">Edit Product</a>
             <a href="#">Product Details</a>
             <a href="#">Categories</a>
-            <a href="#">Users</a>
+            <a href="admin/manage_users.php">Users</a>
         </div>
 
         <!-- PURCHASE -->
@@ -101,7 +124,7 @@ $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
         <div class="submenu" id="accountMenu">
             <a href="login.php">Login</a>
             <a href="#">Sign Up</a>
-            <a href="#">Users</a>
+            <a href="admin/manage_users.php">Users</a>
         </div>
 
         <div class="sidebar-label other-label">OTHER</div>

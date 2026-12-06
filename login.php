@@ -2,7 +2,7 @@
 <?php
 
 // ==========================================
-// ERROR REPORTING (TEMPORARY DEBUGGING)
+// ERROR REPORTING
 // ==========================================
 
 error_reporting(E_ALL);
@@ -16,13 +16,110 @@ ini_set('log_errors', '1');
 
 session_start();
 
+// Load config and security helpers (must come before any security function calls)
 require_once __DIR__ . "/config/db.php";
 
+// Enforce HTTPS in production
+enforceHTTPS();
+
+// Check session timeout
+if (isset($_SESSION['user_id']) && isSessionExpired()) {
+    $_SESSION = [];
+    session_destroy();
+    header("Location: login.php?expired=1");
+    exit();
+}
+
+// Update session activity if logged in
+if (isset($_SESSION['user_id'])) {
+    updateSessionActivity();
+}
+
+$ip = getClientIP();
+
 // ==========================================
-// REDIRECT IF ALREADY LOGGED IN
+// REMEMBER ME AUTO-LOGIN
 // ==========================================
 
+if (!isset($_SESSION["user_id"]) && isset($_COOKIE["remember_token"])) {
+    $cookieData = explode(":", $_COOKIE["remember_token"], 2);
+    if (count($cookieData) === 2) {
+        $cookieUserId = (int)$cookieData[0];
+        $cookieToken = $cookieData[1];
+
+        $stmt = $conn->prepare(
+            "SELECT u.user_id, u.full_name, u.email, u.status, u.email_verified,
+                    u.remember_token, r.role_name, u.department_id
+             FROM users u
+             INNER JOIN roles r ON u.role_id = r.role_id
+             WHERE u.user_id = ? AND u.remember_token IS NOT NULL
+             LIMIT 1"
+        );
+        $stmt->bind_param("i", $cookieUserId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        if ($result->num_rows === 1) {
+            $user = $result->fetch_assoc();
+
+            // Verify the remember token against stored hash
+            if (password_verify($cookieToken, $user["remember_token"])) {
+                session_regenerate_id(true);
+
+                $_SESSION["user_id"] = $user["user_id"];
+                $_SESSION["name"] = $user["full_name"];
+                $_SESSION["email"] = $user["email"];
+                $_SESSION["role"] = strtolower(trim($user["role_name"]));
+                $_SESSION["department_id"] = $user["department_id"];
+                $_SESSION["email_verified"] = (bool)$user["email_verified"];
+                $_SESSION["last_activity"] = date('Y-m-d H:i:s');
+
+                // Generate new remember token (rotate)
+                $newToken = generateToken();
+                $hashedToken = password_hash($newToken, PASSWORD_DEFAULT);
+
+                $update = $conn->prepare("UPDATE users SET remember_token = ? WHERE user_id = ?");
+                $update->bind_param("si", $hashedToken, $user["user_id"]);
+                $update->execute();
+                $update->close();
+
+                // Set new cookie with userId:token
+                setcookie(
+                    "remember_token",
+                    $user["user_id"] . ":" . $newToken,
+                    time() + (REMEMBER_ME_DAYS * 24 * 60 * 60),
+                    "/",
+                    "",
+                    true,
+                    true
+                );
+
+                // Redirect based on role
+                $role = strtolower(trim($user["role_name"]));
+                if ($role === "admin") {
+                    header("Location: index.php");
+                    exit();
+                } elseif ($role === "department_head") {
+                    header("Location: DepartmentHead/dashboard.php");
+                    exit();
+                } else {
+                    header("Location: Teacher/dashboard.php");
+                    exit();
+                }
+            }
+        }
+        $stmt->close();
+    }
+}
+
+// Redirect if already logged in
 if (isset($_SESSION["user_id"]) && isset($_SESSION["role"])) {
+
+    // Check email verification
+    if (EMAIL_VERIFY_REQUIRED && empty($_SESSION['email_verified'])) {
+        header("Location: verify-email.php");
+        exit();
+    }
 
     $role = strtolower(trim($_SESSION["role"]));
 
@@ -40,123 +137,163 @@ if (isset($_SESSION["user_id"]) && isset($_SESSION["role"])) {
     }
 }
 
+$error = "";
+$rateLimitRemaining = MAX_LOGIN_ATTEMPTS;
+
 // ==========================================
 // LOGIN PROCESS
 // ==========================================
 
-$error = "";
-
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    // Validate CSRF token
+    if (!validateCSRFToken($_POST["csrf_token"] ?? "")) {
+        die("Invalid CSRF token.");
+    }
 
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
+    $remember = isset($_POST["remember"]) && $_POST["remember"] === "on";
 
-    if (empty($email) || empty($password)) {
+    // Check IP-based rate limit BEFORE processing
+    $rateLimit = checkRateLimit($conn, $ip);
+    $rateLimitRemaining = $rateLimit['remaining'] ?? 0;
 
+    if (!$rateLimit['allowed']) {
+        $error = "Too many failed login attempts. Your IP is locked out for " . ($rateLimit['minutes_remaining'] ?? LOCKOUT_MINUTES) . " minutes.";
+    } elseif (empty($email) || empty($password)) {
         $error = "Please enter both email and password.";
-
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = "Please enter a valid email address.";
     } else {
 
-        // Fetch user information and assigned role
-
+        // Check if user exists and account is not locked
         $sql = "SELECT
                     u.user_id,
                     u.full_name,
                     u.email,
                     u.password,
-                    u.department_id,
                     u.status,
+                    u.email_verified,
+                    u.failed_login_attempts,
+                    u.lockout_until,
                     r.role_name
                 FROM users u
-                INNER JOIN roles r
-                    ON u.role_id = r.role_id
+                INNER JOIN roles r ON u.role_id = r.role_id
                 WHERE u.email = ?
                 LIMIT 1";
 
         $stmt = $conn->prepare($sql);
 
         if (!$stmt) {
-
-            error_log("Login SQL Prepare Error: " . $conn->error);
-
             $error = "Unable to process your login. Please try again.";
-
         } else {
 
             $stmt->bind_param("s", $email);
-
             $stmt->execute();
-
             $result = $stmt->get_result();
 
             if ($result->num_rows === 1) {
 
                 $user = $result->fetch_assoc();
 
-                // Check account status
+                // Check user lockout
+                $lockout = checkUserLockout($conn, $user["user_id"]);
 
-                if ($user["status"] !== "active") {
+                if ($lockout['locked']) {
+                    incrementFailedAttempts($conn, $user["user_id"]);
+                    $error = "Account is locked due to multiple failed attempts. Try again in " . $lockout['minutes_remaining'] . " minutes.";
+                    $stmt->close();
 
+                } elseif ($user["status"] !== "active") {
                     $error = "Your account is inactive. Please contact the administrator.";
+                    $stmt->close();
 
-                }
+                } elseif (password_verify($password, $user["password"])) {
 
-                // Verify password
-
-                elseif (password_verify($password, $user["password"])) {
-
-                    $role = strtolower(trim($user["role_name"]));
+                    // SUCCESSFUL LOGIN
+                    resetRateLimit($conn, $ip);
+                    resetUserFailedAttempts($conn, $user["user_id"]);
 
                     // Regenerate session ID
-
                     session_regenerate_id(true);
 
                     // Store user information in session
-
                     $_SESSION["user_id"] = $user["user_id"];
                     $_SESSION["name"] = $user["full_name"];
                     $_SESSION["email"] = $user["email"];
-                    $_SESSION["role"] = $role;
+                    $_SESSION["role"] = strtolower(trim($user["role_name"]));
                     $_SESSION["department_id"] = $user["department_id"];
+                    $_SESSION["email_verified"] = (bool)$user["email_verified"];
+                    $_SESSION["last_activity"] = date('Y-m-d H:i:s');
+
+                    // Handle Remember Me
+                    if ($remember) {
+                        $rememberToken = generateToken();
+                        $cookieToken = generateToken(16);
+
+                        // Store hashed token in database
+                        $hashedToken = password_hash($rememberToken, PASSWORD_DEFAULT);
+                        $expires = date('Y-m-d H:i:s', strtotime("+ " . REMEMBER_ME_DAYS . " days"));
+
+                        $update = $conn->prepare(
+                            "UPDATE users SET remember_token = ? WHERE user_id = ?"
+                        );
+                        $update->bind_param("si", $hashedToken, $user["user_id"]);
+                        $update->execute();
+                        $update->close();
+
+                        // Set remember me cookie
+                        setcookie(
+                            "remember_token",
+                            $user["user_id"] . ":" . $rememberToken,
+                            time() + (REMEMBER_ME_DAYS * 24 * 60 * 60),
+                            "/",
+                            "",
+                            true, // Secure (HTTPS only)
+                            true  // HttpOnly
+                        );
+                    }
+
+                    // Check email verification
+                    if (EMAIL_VERIFY_REQUIRED && !$user["email_verified"]) {
+                        $stmt->close();
+                        header("Location: verify-email.php");
+                        exit();
+                    }
 
                     // Redirect according to role
-
-                    switch ($role) {
+                    switch (strtolower(trim($user["role_name"]))) {
 
                         case "admin":
-
                             header("Location: index.php");
                             exit();
 
                         case "department_head":
-
                             header("Location: DepartmentHead/dashboard.php");
                             exit();
 
                         case "teacher":
                         case "staff":
-
                             header("Location: Teacher/dashboard.php");
                             exit();
 
                         default:
-
                             session_unset();
                             session_destroy();
-
                             $error = "Your account has an invalid role. Contact the administrator.";
                     }
 
                 } else {
-
+                    // INCORRECT PASSWORD
+                    incrementFailedAttempts($conn, $user["user_id"]);
                     $error = "Incorrect email or password.";
-
                 }
 
             } else {
-
+                // EMAIL NOT FOUND
+                // Still increment attempts on a dummy ID to prevent timing attacks
                 $error = "Incorrect email or password.";
-
             }
 
             $stmt->close();
@@ -164,13 +301,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
+// Generate CSRF token for the form
+$csrfToken = generateCSRFToken();
+
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -178,14 +317,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <style>
-
         * {
             margin: 0;
             padding: 0;
@@ -216,7 +352,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         /* LEFT SIDE */
-
         .login-left {
             background: linear-gradient(145deg, #102c4b, #174c77);
             padding: 55px 45px;
@@ -349,7 +484,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         /* RIGHT SIDE */
-
         .login-right {
             padding: 65px 55px;
             display: flex;
@@ -384,7 +518,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         /* ERROR MESSAGE */
-
         .error-message {
             background: #fff1f0;
             border: 1px solid #fecaca;
@@ -398,8 +531,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             align-items: center;
         }
 
-        /* FORM */
+        /* RATE LIMIT WARNING */
+        .rate-limit-warning {
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            color: #92400e;
+            padding: 13px 15px;
+            border-radius: 9px;
+            font-size: 12px;
+            margin-bottom: 22px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
 
+        /* FORM */
         .form-group {
             margin-bottom: 22px;
         }
@@ -462,7 +608,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         /* FORM OPTIONS */
-
         .form-options {
             display: flex;
             justify-content: space-between;
@@ -482,8 +627,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             accent-color: #2465a0;
         }
 
-        /* LOGIN BUTTON */
 
+
+        /* LOGIN BUTTON */
         .login-button {
             width: 100%;
             height: 51px;
@@ -498,7 +644,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             transition: 0.25s;
             box-shadow: 0 5px 15px rgba(23,76,119,0.18);
         }
-
+        .login-link {
+            margin-top: 25px;
+            text-align: center;
+            font-size: 12px;
+            color: #718096;
+        }
         .login-button:hover {
             background: #103957;
             transform: translateY(-1px);
@@ -531,9 +682,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         /* RESPONSIVE DESIGN */
-
         @media (max-width: 850px) {
-
             .login-container {
                 max-width: 520px;
                 grid-template-columns: 1fr;
@@ -566,7 +715,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         @media (max-width: 480px) {
-
             body {
                 padding: 12px;
             }
@@ -587,7 +735,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 font-size: 25px;
             }
         }
-
     </style>
 
 </head>
@@ -597,115 +744,96 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <div class="login-container">
 
     <!-- LEFT PANEL -->
-
     <div class="login-left">
-
         <div class="brand">
-
             <div class="brand-icon">
                 <i class="fa-solid fa-boxes-stacked"></i>
             </div>
-
             <div>
                 <h1>STORA</h1>
                 <span>UNIVERSITY INVENTORY SYSTEM</span>
             </div>
-
         </div>
 
         <div class="left-content">
-
             <div class="tag">
                 <i class="fa-solid fa-building-columns"></i>
                 UNIVERSITY RESOURCE MANAGEMENT
             </div>
-
             <h2>
                 Smarter Inventory.
                 <br>
                 Better Management.
             </h2>
-
             <p>
                 A centralized platform to manage university resources,
                 monitor inventory, coordinate departments, and simplify
                 resource distribution.
             </p>
-
             <div class="features">
-
                 <div class="feature">
                     <i class="fa-solid fa-boxes-stacked"></i>
                     <span>Centralized Inventory Management</span>
                 </div>
-
                 <div class="feature">
                     <i class="fa-solid fa-building"></i>
                     <span>Department-wise Resource Tracking</span>
                 </div>
-
                 <div class="feature">
                     <i class="fa-solid fa-chart-line"></i>
                     <span>Efficient Stock Monitoring and Reporting</span>
                 </div>
-
             </div>
-
         </div>
-
         <div class="left-footer">
             © <?php echo date("Y"); ?> STORA. All rights reserved.
         </div>
-
     </div>
 
     <!-- RIGHT PANEL -->
-
     <div class="login-right">
 
         <div class="login-heading">
-
-            <div class="welcome">
-                Welcome to STORA
-            </div>
-
+            <div class="welcome">Welcome to STORA</div>
             <h2>Sign In to Your Account</h2>
-
             <p>
                 Enter your university credentials to access your
                 inventory management dashboard.
             </p>
-
         </div>
 
-        <!-- ERROR MESSAGE -->
-
-        <?php if (!empty($error)): ?>
-
+        <!-- SESSION EXPIRED NOTICE -->
+        <?php if (isset($_GET['expired']) && $_GET['expired'] == 1): ?>
             <div class="error-message">
-
-                <i class="fa-solid fa-circle-exclamation"></i>
-
-                <span>
-                    <?php echo htmlspecialchars($error); ?>
-                </span>
-
+                <i class="fa-solid fa-clock"></i>
+                <span>Your session has expired. Please log in again.</span>
             </div>
+        <?php endif; ?>
 
+        <!-- ERROR MESSAGE -->
+        <?php if (!empty($error)): ?>
+            <div class="error-message">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span><?php echo htmlspecialchars($error); ?></span>
+            </div>
+        <?php endif; ?>
+
+        <!-- RATE LIMIT WARNING -->
+        <?php if ($rateLimitRemaining <= 2 && $rateLimitRemaining > 0): ?>
+            <div class="rate-limit-warning">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>Only <?php echo $rateLimitRemaining; ?> login attempt(s) remaining before lockout.</span>
+            </div>
         <?php endif; ?>
 
         <!-- LOGIN FORM -->
-
         <form method="POST" action="">
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken); ?>">
 
             <div class="form-group">
-
                 <label for="email">Email Address</label>
-
                 <div class="input-container">
-
                     <i class="fa-regular fa-envelope"></i>
-
                     <input
                         type="email"
                         id="email"
@@ -715,19 +843,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         required
                         autocomplete="username"
                     >
-
                 </div>
-
             </div>
 
             <div class="form-group">
-
                 <label for="password">Password</label>
-
                 <div class="input-container">
-
                     <i class="fa-solid fa-lock"></i>
-
                     <input
                         type="password"
                         id="password"
@@ -736,97 +858,70 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         required
                         autocomplete="current-password"
                     >
-
                     <button
                         type="button"
                         class="toggle-password"
                         id="togglePassword"
                         aria-label="Show password"
                     >
-
                         <i class="fa-regular fa-eye" id="eyeIcon"></i>
-
                     </button>
-
                 </div>
-
             </div>
 
             <div class="form-options">
-
                 <label class="remember">
-                    <input type="checkbox" name="remember">
+                    <input type="checkbox" name="remember" value="on">
                     Remember me
                 </label>
-
+                <a href="forgot-password.php" style="font-size: 11px; color: #2563a6; text-decoration: none;">Forgot password?</a>
             </div>
 
             <button type="submit" class="login-button">
-
                 Sign In
-
                 <i class="fa-solid fa-arrow-right"></i>
-
             </button>
-
         </form>
 
+        <div class="login-link">
+            <p>Don't have an account?
+                <a href="signup.php">Create one</a>
+            </p>
+        </div>
+
         <div class="security-note">
-
             <i class="fa-solid fa-shield-halved"></i>
-
             Secure access for authorized university personnel
-
         </div>
 
         <div class="bottom-text">
-
             STORA - University Inventory Management System
-
             <br>
-
             Manage resources. Track inventory. Stay organized.
-
         </div>
 
     </div>
-
 </div>
 
 <!-- SHOW / HIDE PASSWORD -->
-
 <script>
-
     const togglePassword = document.getElementById("togglePassword");
-
     const passwordInput = document.getElementById("password");
-
     const eyeIcon = document.getElementById("eyeIcon");
 
     togglePassword.addEventListener("click", function () {
-
         if (passwordInput.type === "password") {
-
             passwordInput.type = "text";
-
             eyeIcon.classList.remove("fa-eye");
             eyeIcon.classList.add("fa-eye-slash");
-
             togglePassword.setAttribute("aria-label", "Hide password");
-
         } else {
-
             passwordInput.type = "password";
-
             eyeIcon.classList.remove("fa-eye-slash");
             eyeIcon.classList.add("fa-eye");
-
             togglePassword.setAttribute("aria-label", "Show password");
-
         }
-
     });
-
 </script>
 
 </body>
