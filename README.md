@@ -1,0 +1,164 @@
+# STORA - University Inventory Management System
+
+A complete university inventory management system with secure user authentication, role-based access control, and admin user management.
+
+## 🚀 Features
+
+### 🔐 Authentication & Security
+- **User Registration** with email verification
+- **Secure Login** with password hashing (`password_hash` / `password_verify`)
+- **Email Verification** — new users must verify email before full access
+- **Forgot Password** — secure token-based password reset (1-hour expiry)
+- **Remember Me** — persistent login with rotating secure tokens (30-day expiry)
+- **Rate Limiting** — 5 failed login attempts → 15-minute IP & account lockout
+- **Session Timeout** — automatic logout after 30 minutes of inactivity
+- **CSRF Protection** — tokens on all forms to prevent cross-site request forgery
+- **Password Strength Policy** — 8+ chars, uppercase, lowercase, number, special character
+
+### 👥 Role-Based Access Control (RBAC)
+| Role | Dashboard | Permissions |
+|------|-----------|-------------|
+| **Admin** | `index.php` | Full access, manage all users |
+| **Department Head** | `DepartmentHead/dashboard.php` | Manage department inventory |
+| **Teacher** | `Teacher/dashboard.php` | Request and use inventory items |
+| **Staff** | `Teacher/dashboard.php` | General staff access |
+
+### 👑 Admin Panel (`admin/manage_users.php`)
+- Add new users with role and department selection
+- Change existing user roles
+- Delete users (cannot delete self)
+- View all registered users with details
+
+### 📦 Inventory Features
+- Dashboard with stats cards and activity panels
+- Stock overview and alerts
+- Sidebar navigation with collapsible submenus
+- Responsive design for desktop and mobile
+
+## 🛠️ Tech Stack
+- **Backend:** PHP 8.x (Native, no framework)
+- **Database:** MySQL / MariaDB
+- **Frontend:** HTML5, CSS3, JavaScript, Font Awesome 6.5
+- **Web Server:** Apache (XAMPP)
+
+## 📁 Folder Structure
+```
+inventry-project/
+├── config/
+│   ├── db.php              # Database connection & .env loader
+│   └── security.php        # Security helpers (tokens, rate limit, CSRF, etc.)
+├── admin/
+│   ├── auth.php            # Admin-only access guard
+│   ├── manage_users.php    # Add, change role, delete users
+│   ├── users.php           # User listing
+│   ├── create_admin.php    # Create first admin account
+│   └── auth.php            # Admin session protection
+├── auth/
+│   └── check_role.php      # Role checking helper
+├── Teacher/
+│   └── dashboard.php       # Teacher & staff dashboard
+├── DepartmentHead/
+│   └── dashboard.php       # Department head dashboard
+├── assets/
+│   ├── css/dashboard.css
+│   └── js/dashboard.js
+├── database/
+│   ├── stora.sql           # Original schema
+│   └── migrate.sql         # Security columns migration
+├── .env                    # Local environment (gitignored)
+├── .env.example            # Environment template
+├── login.php               # User login
+├── signup.php              # User registration
+├── verify-email.php        # Email verification
+├── forgot-password.php     # Password reset request
+├── reset-password.php      # Password reset form
+├── logout.php              # Secure logout
+└── index.php               # Admin dashboard
+```
+
+## 🗄️ Database Setup
+
+### 1. Import Original Schema
+In phpMyAdmin, create database `UniversityInventory` and import:
+```
+database/stora.sql
+```
+
+### 2. Run Security Migration
+Add authentication security columns:
+```
+database/migrate.sql
+```
+
+This adds:
+- `email_verified`, `email_verification_token`
+- `password_reset_token`, `password_reset_expires`
+- `failed_login_attempts`, `lockout_until`, `remember_token`
+- New `login_attempts` table for IP-based rate limiting
+- Default departments for signup dropdown
+
+## ⚙️ Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/Ayush-gif4444/Inventry-Management-System.git
+   cd Inventry-Management-System
+   ```
+
+2. **Configure environment**
+   Copy `.env.example` to `.env` and edit:
+   ```bash
+   cp .env.example .env
+   ```
+   Update `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` as needed.
+
+3. **Set up database**
+   - Import `database/stora.sql`
+   - Import `database/migrate.sql`
+
+4. **Create first admin**
+   Visit: `http://localhost/your-folder/create-admin.php`
+
+5. **Start using**
+   Visit: `http://localhost/your-folder/login.php`
+
+## 🔧 Environment Variables (`.env`)
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DB_HOST` | `127.0.0.1` | Database host |
+| `DB_PORT` | `3307` | Database port |
+| `DB_USERNAME` | `root` | Database username |
+| `DB_PASSWORD` | `""` | Database password |
+| `DB_DATABASE` | `UniversityInventory` | Database name |
+| `APP_ENV` | `development` | `production` hides errors & enforces HTTPS |
+| `EMAIL_VERIFY_REQUIRED` | `false` | Set to `true` to enforce email verification |
+
+> ⚠️ `.env` is **gitignored** — never commit real credentials. Use `.env.example` as a template.
+
+## 🔒 Security Highlights
+
+- Passwords stored using `PASSWORD_DEFAULT` (bcrypt)
+- CSRF tokens on all POST forms
+- CSRF token validated on every state-changing request
+- IP-based and per-user login attempt lockout
+- Session fixation protection (`session_regenerate_id`)
+- Secure, HttpOnly cookies for remember-me
+- Email verification tokens hashed in database
+- Password reset tokens expire after 1 hour
+
+## 🧪 Testing Accounts
+
+After running migrations and creating an admin via `create-admin.php`, you can:
+1. Sign up new users at `/signup.php`
+2. Log in as different roles at `/login.php`
+3. Manage users as admin at `/admin/manage_users.php`
+
+## 📄 License
+
+This project is developed for educational/university inventory management purposes.
+
+---
+
+**Developed by:** Ayush-gif4444  
+**Repository:** https://github.com/Ayush-gif4444/Inventry-Management-System
