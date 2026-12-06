@@ -1,10 +1,6 @@
 
 <?php
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-
 require_once "auth.php";
 require_once "../config/db.php";
 
@@ -15,170 +11,177 @@ function e($value) {
 $message = "";
 $error = "";
 
+// Fetch available roles for dropdown
+$roles = [];
+$rolesStmt = $conn->query("SELECT role_name FROM roles ORDER BY role_name");
+if ($rolesStmt) {
+    while ($r = $rolesStmt->fetch_assoc()) {
+        $roles[] = $r['role_name'];
+    }
+}
+
+// ==========================================
 // ADD USER
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
+// ==========================================
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action"]) && $_POST["action"] === "add") {
 
     if (!hash_equals($_SESSION["csrf_token"], $_POST["csrf_token"] ?? "")) {
         die("Invalid request.");
     }
 
-    $action = $_POST["action"] ?? "";
+    $name     = trim($_POST["full_name"] ?? "");
+    $email    = trim($_POST["email"] ?? "");
+    $password = $_POST["password"] ?? "";
+    $role     = trim($_POST["role"] ?? "");
 
-    if ($action === "add") {
+    if ($name === "" || $email === "" || $password === "" || $role === "") {
+        $error = "Please fill in all fields.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = "Please enter a valid email address.";
+    } elseif (strlen($password) < 8) {
+        $error = "Password must be at least 8 characters long.";
+    } elseif (!in_array($role, $roles, true)) {
+        $error = "Invalid role selected.";
+    } else {
 
-        $name = trim($_POST["full_name"] ?? "");
-        $email = trim($_POST["email"] ?? "");
-        $password = $_POST["password"] ?? "";
-        $role = $_POST["role"] ?? "";
+        // Check if email already exists
+        $checkStmt = $conn->prepare("SELECT user_id FROM users WHERE email = ? LIMIT 1");
+        $checkStmt->bind_param("s", $email);
+        $checkStmt->execute();
+        $checkResult = $checkStmt->get_result();
 
-        if (
-            $name === "" ||
-            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-            strlen($password) < 8 ||
-            !in_array($role, ["admin", "staff", "student"], true)
-        ) {
-            $error = "Please enter valid user details. Password must have at least 8 characters.";
-
+        if ($checkResult->num_rows > 0) {
+            $error = "An account with this email already exists.";
+            $checkStmt->close();
         } else {
+            $checkStmt->close();
 
-            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+            // Look up role_id
+            $roleStmt = $conn->prepare("SELECT role_id FROM roles WHERE role_name = ? LIMIT 1");
+            $roleStmt->bind_param("s", $role);
+            $roleStmt->execute();
+            $roleResult = $roleStmt->get_result();
 
-            $stmt = $conn->prepare(
-                "INSERT INTO users (full_name, email, password, role)
-                 VALUES (?, ?, ?, ?)"
-            );
-
-            $stmt->bind_param("ssss", $name, $email, $hashed_password, $role);
-
-            if ($stmt->execute()) {
-                header("Location: manage_users.php?status=added");
-                exit();
+            if ($roleResult->num_rows === 0) {
+                $error = "Selected role not found.";
+                $roleStmt->close();
             } else {
-                $error = $stmt->errno === 1062
-                    ? "Email already exists."
-                    : "Unable to add user.";
-            }
+                $roleRow = $roleResult->fetch_assoc();
+                $roleId = $roleRow['role_id'];
+                $roleStmt->close();
 
-            $stmt->close();
-        }
-    }
-
-    // UPDATE USER
-    if ($action === "edit") {
-
-        $id = filter_var($_POST["id"] ?? "", FILTER_VALIDATE_INT);
-        $name = trim($_POST["full_name"] ?? "");
-        $email = trim($_POST["email"] ?? "");
-        $role = $_POST["role"] ?? "";
-        $password = $_POST["password"] ?? "";
-
-        if (
-            !$id ||
-            $name === "" ||
-            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-            !in_array($role, ["admin", "staff", "student"], true) ||
-            ($password !== "" && strlen($password) < 8)
-        ) {
-            $error = "Invalid user information.";
-
-        } else {
-
-            // Prevent changing your own admin role
-            if ($id === (int)$_SESSION["user_id"]) {
-                $role = "admin";
-            }
-
-            if ($password !== "") {
-
-                $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+                // Hash password and insert user
+                $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
                 $stmt = $conn->prepare(
-                    "UPDATE users
-                     SET full_name=?, email=?, role=?, password=?
-                     WHERE id=?"
+                    "INSERT INTO users (full_name, email, password, role_id, status)
+                     VALUES (?, ?, ?, ?, 'active')"
                 );
+                $stmt->bind_param("sssi", $name, $email, $hashedPassword, $roleId);
 
-                $stmt->bind_param("ssssi", $name, $email, $role, $hashed_password, $id);
+                if ($stmt->execute()) {
+                    header("Location: manage_users.php?status=added");
+                    exit();
+                } else {
+                    $error = "Unable to add user.";
+                }
 
-            } else {
-
-                $stmt = $conn->prepare(
-                    "UPDATE users
-                     SET full_name=?, email=?, role=?
-                     WHERE id=?"
-                );
-
-                $stmt->bind_param("sssi", $name, $email, $role, $id);
+                $stmt->close();
             }
-
-            if ($stmt->execute()) {
-                header("Location: manage_users.php?status=updated");
-                exit();
-            } else {
-                $error = $stmt->errno === 1062
-                    ? "Email already exists."
-                    : "Unable to update user.";
-            }
-
-            $stmt->close();
-        }
-    }
-
-    // DELETE USER
-    if ($action === "delete") {
-
-        $id = filter_var($_POST["id"] ?? "", FILTER_VALIDATE_INT);
-
-        if (!$id || $id === (int)$_SESSION["user_id"]) {
-            $error = "Invalid request. You cannot delete your own account.";
-
-        } else {
-
-            $stmt = $conn->prepare("DELETE FROM users WHERE id=?");
-            $stmt->bind_param("i", $id);
-
-            if ($stmt->execute()) {
-                header("Location: manage_users.php?status=deleted");
-                exit();
-            } else {
-                $error = "Unable to delete user.";
-            }
-
-            $stmt->close();
         }
     }
 }
 
-// EDIT MODE
-$edit_user = null;
+// ==========================================
+// DELETE USER
+// ==========================================
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action"]) && $_POST["action"] === "delete") {
 
-if (isset($_GET["edit"])) {
+    if (!hash_equals($_SESSION["csrf_token"], $_POST["csrf_token"] ?? "")) {
+        die("Invalid request.");
+    }
 
-    $edit_id = filter_var($_GET["edit"], FILTER_VALIDATE_INT);
+    $id = filter_var($_POST["id"] ?? "", FILTER_VALIDATE_INT);
 
-    if ($edit_id) {
+    if (!$id || $id === (int)$_SESSION["user_id"]) {
+        $error = "Invalid request. You cannot delete your own account.";
+    } else {
+        $stmt = $conn->prepare("DELETE FROM users WHERE user_id=?");
+        $stmt->bind_param("i", $id);
 
-        $stmt = $conn->prepare(
-            "SELECT id, full_name, email, role
-             FROM users WHERE id=?"
-        );
-
-        $stmt->bind_param("i", $edit_id);
-        $stmt->execute();
-
-        $edit_user = $stmt->get_result()->fetch_assoc();
+        if ($stmt->execute()) {
+            header("Location: manage_users.php?status=deleted");
+            exit();
+        } else {
+            $error = "Unable to delete user.";
+        }
 
         $stmt->close();
     }
 }
 
+// ==========================================
+// CHANGE USER ROLE
+// ==========================================
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action"]) && $_POST["action"] === "change_role") {
+
+    if (!hash_equals($_SESSION["csrf_token"], $_POST["csrf_token"] ?? "")) {
+        die("Invalid request.");
+    }
+
+    $id   = filter_var($_POST["id"] ?? "", FILTER_VALIDATE_INT);
+    $role = trim($_POST["role"] ?? "");
+
+    if (!$id || $id === (int)$_SESSION["user_id"]) {
+        $error = "Invalid request. You cannot change your own role.";
+    } elseif (!in_array($role, $roles, true)) {
+        $error = "Invalid role selected.";
+    } else {
+        // Look up role_id
+        $roleStmt = $conn->prepare("SELECT role_id FROM roles WHERE role_name = ? LIMIT 1");
+        $roleStmt->bind_param("s", $role);
+        $roleStmt->execute();
+        $roleResult = $roleStmt->get_result();
+
+        if ($roleResult->num_rows === 0) {
+            $error = "Selected role not found.";
+            $roleStmt->close();
+        } else {
+            $roleRow = $roleResult->fetch_assoc();
+            $roleId = $roleRow['role_id'];
+            $roleStmt->close();
+
+            $stmt = $conn->prepare("UPDATE users SET role_id=? WHERE user_id=?");
+            $stmt->bind_param("ii", $roleId, $id);
+
+            if ($stmt->execute()) {
+                header("Location: manage_users.php?status=role_changed");
+                exit();
+            } else {
+                $error = "Unable to change role.";
+            }
+
+            $stmt->close();
+        }
+    }
+}
+
+// ==========================================
 // FETCH USERS
+// ==========================================
 $result = $conn->query(
-    "SELECT id, full_name, email, role, created_at
-     FROM users ORDER BY id DESC"
+    "SELECT
+        u.user_id AS id,
+        u.full_name,
+        u.email,
+        r.role_name AS role,
+        u.created_at
+     FROM users u
+     INNER JOIN roles r ON u.role_id = r.role_id
+     ORDER BY u.user_id DESC"
 );
 
-$total_users = $result->num_rows;
+$total_users = $result ? $result->num_rows : 0;
 
 $status = $_GET["status"] ?? "";
 
@@ -187,40 +190,33 @@ $status = $_GET["status"] ?? "";
 <!DOCTYPE html>
 <html>
 <head>
-
-    <title>Manage Users - UniStock</title>
-
+    <title>Manage Users - STORA Admin</title>
     <style>
-
         body {
             font-family: Arial, sans-serif;
             background: #f4f6f9;
             margin: 0;
             padding: 30px;
         }
-
         .container {
             max-width: 1200px;
             margin: auto;
         }
-
         h1 {
             color: #1e293b;
         }
-
         .card {
             background: white;
             padding: 22px;
             border-radius: 10px;
             margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
-
         .stats {
             font-size: 18px;
             font-weight: bold;
             color: #2563eb;
         }
-
         input, select {
             width: 100%;
             padding: 11px;
@@ -229,7 +225,6 @@ $status = $_GET["status"] ?? "";
             border: 1px solid #ddd;
             border-radius: 5px;
         }
-
         button, .btn {
             padding: 10px 16px;
             border: none;
@@ -238,169 +233,123 @@ $status = $_GET["status"] ?? "";
             text-decoration: none;
             display: inline-block;
         }
-
         .primary {
             background: #2563eb;
             color: white;
         }
-
-        .edit {
-            background: #e0e7ff;
-            color: #1d4ed8;
+        .primary:hover {
+            background: #1d4ed8;
         }
-
         .delete {
-            background: #fee2e2;
-            color: #dc2626;
+            background: #dc2626;
+            color: white;
         }
-
+        .delete:hover {
+            background: #b91c1c;
+        }
         table {
             width: 100%;
             border-collapse: collapse;
             background: white;
         }
-
         th, td {
             padding: 14px;
             border-bottom: 1px solid #eee;
             text-align: left;
         }
-
         th {
             background: #1e293b;
             color: white;
         }
-
         .success {
             color: green;
             margin-bottom: 15px;
+            font-weight: bold;
         }
-
         .error {
             color: red;
             margin-bottom: 15px;
+            font-weight: bold;
         }
-
         .actions {
             display: flex;
             gap: 8px;
             align-items: center;
+            flex-wrap: wrap;
         }
-
+        .back-link {
+            margin-top: 20px;
+            display: inline-block;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
     </style>
-
 </head>
-
 <body>
 
 <div class="container">
-
     <h1>Manage Users</h1>
-
-    <p>Welcome, <?php echo e($_SESSION["user_id"]); ?></p>
+    <p>Welcome, <strong><?php echo e($_SESSION["user_id"]); ?></strong> (Administrator)</p>
 
     <div class="card">
-
         <h2>Total Registered Users</h2>
-
-        <div class="stats">
-            <?php echo $total_users; ?> Users
-        </div>
-
+        <div class="stats"><?php echo $total_users; ?> Users</div>
     </div>
 
-    <?php if ($status === "added") { ?>
+    <?php if ($status === "added"): ?>
         <p class="success">User added successfully!</p>
-    <?php } ?>
+    <?php endif; ?>
 
-    <?php if ($status === "updated") { ?>
-        <p class="success">User updated successfully!</p>
-    <?php } ?>
-
-    <?php if ($status === "deleted") { ?>
+    <?php if ($status === "deleted"): ?>
         <p class="success">User deleted successfully!</p>
-    <?php } ?>
+    <?php endif; ?>
 
-    <?php if ($error !== "") { ?>
+    <?php if ($status === "role_changed"): ?>
+        <p class="success">User role changed successfully!</p>
+    <?php endif; ?>
+
+    <?php if ($error !== ""): ?>
         <p class="error"><?php echo e($error); ?></p>
-    <?php } ?>
+    <?php endif; ?>
 
+    <!-- ADD USER FORM -->
     <div class="card">
-
-        <h2><?php echo $edit_user ? "Edit User" : "Add New User"; ?></h2>
-
+        <h2>Add New User</h2>
         <form method="POST">
-
-            <input type="hidden" name="csrf_token"
-                   value="<?php echo e($_SESSION["csrf_token"]); ?>">
-
-            <input type="hidden" name="action"
-                   value="<?php echo $edit_user ? "edit" : "add"; ?>">
-
-            <?php if ($edit_user) { ?>
-                <input type="hidden" name="id"
-                       value="<?php echo (int)$edit_user["id"]; ?>">
-            <?php } ?>
+            <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION["csrf_token"]); ?>">
+            <input type="hidden" name="action" value="add">
 
             <label>Full Name</label>
-
-            <input type="text" name="full_name"
-                   value="<?php echo e($edit_user["full_name"] ?? ""); ?>"
-                   required>
+            <input type="text" name="full_name" placeholder="Full Name" required>
 
             <label>Email Address</label>
+            <input type="email" name="email" placeholder="email@domain.com" required>
 
-            <input type="email" name="email"
-                   value="<?php echo e($edit_user["email"] ?? ""); ?>"
-                   required>
-
-            <label>
-                <?php echo $edit_user ? "New Password (leave blank to keep current)" : "Password"; ?>
-            </label>
-
-            <input type="password" name="password"
-                   <?php echo $edit_user ? "" : "required"; ?>
-                   minlength="8">
+            <label>Password (min 8 characters)</label>
+            <input type="password" name="password" placeholder="Password" required>
 
             <label>User Role</label>
-
             <select name="role" required>
-
-                <option value="student"
-                    <?php if (($edit_user["role"] ?? "") === "student") echo "selected"; ?>>
-                    Student
-                </option>
-
-                <option value="staff"
-                    <?php if (($edit_user["role"] ?? "") === "staff") echo "selected"; ?>>
-                    Staff
-                </option>
-
-                <option value="admin"
-                    <?php if (($edit_user["role"] ?? "") === "admin") echo "selected"; ?>>
-                    Admin
-                </option>
-
+                <?php foreach ($roles as $r): ?>
+                    <option value="<?php echo e($r); ?>">
+                        <?php echo ucfirst(str_replace("_", " ", $r)); ?>
+                    </option>
+                <?php endforeach; ?>
             </select>
 
-            <button type="submit" class="primary">
-                <?php echo $edit_user ? "Update User" : "Add User"; ?>
-            </button>
-
-            <?php if ($edit_user) { ?>
-                <a href="manage_users.php" class="btn edit">Cancel</a>
-            <?php } ?>
-
+            <button type="submit" class="primary">Add User</button>
         </form>
-
     </div>
 
+    <!-- USER LIST -->
     <div class="card">
-
         <h2>All Registered Users</h2>
 
         <table>
-
             <tr>
                 <th>ID</th>
                 <th>Name</th>
@@ -410,74 +359,55 @@ $status = $_GET["status"] ?? "";
                 <th>Actions</th>
             </tr>
 
-            <?php if ($total_users > 0) { ?>
-
-                <?php while ($row = $result->fetch_assoc()) { ?>
-
+            <?php if ($total_users > 0): ?>
+                <?php while ($row = $result->fetch_assoc()): ?>
                     <tr>
-
                         <td><?php echo (int)$row["id"]; ?></td>
-
                         <td><?php echo e($row["full_name"]); ?></td>
-
                         <td><?php echo e($row["email"]); ?></td>
-
-                        <td><?php echo e(ucfirst($row["role"])); ?></td>
-
+                        <td><?php echo e(ucfirst(str_replace("_", " ", $row["role"]))); ?></td>
                         <td><?php echo e($row["created_at"]); ?></td>
-
                         <td>
-
                             <div class="actions">
+                                <!-- Change Role -->
+                                <form method="POST" style="display:inline;" onsubmit="return confirm('Change this user\'s role?');">
+                                    <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION["csrf_token"]); ?>">
+                                    <input type="hidden" name="action" value="change_role">
+                                    <input type="hidden" name="id" value="<?php echo (int)$row["id"]; ?>">
+                                    <select name="role" style="padding:6px 8px; border:1px solid #ddd; border-radius:4px; font-size:12px;">
+                                        <?php foreach ($roles as $r): ?>
+                                            <option value="<?php echo e($r); ?>" <?php if ($row["role"] === $r) echo "selected"; ?>>
+                                                <?php echo ucfirst(str_replace("_", " ", $r)); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="submit" class="primary" style="padding:6px 10px; font-size:12px;">Change</button>
+                                </form>
 
-                                <a class="btn edit"
-                                   href="manage_users.php?edit=<?php echo (int)$row["id"]; ?>">
-                                    Edit
-                                </a>
-
-                                <?php if ((int)$row["id"] !== (int)$_SESSION["user_id"]) { ?>
-
-                                    <form method="POST"
-                                          onsubmit="return confirm('Delete this user?');">
-
-                                        <input type="hidden" name="csrf_token"
-                                               value="<?php echo e($_SESSION["csrf_token"]); ?>">
-
+                                <!-- Delete -->
+                                <?php if ((int)$row["id"] !== (int)$_SESSION["user_id"]): ?>
+                                    <form method="POST" style="display:inline;" onsubmit="return confirm('Delete this user?');">
+                                        <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION["csrf_token"]); ?>">
                                         <input type="hidden" name="action" value="delete">
-
-                                        <input type="hidden" name="id"
-                                               value="<?php echo (int)$row["id"]; ?>">
-
-                                        <button type="submit" class="delete">
-                                            Delete
-                                        </button>
-
+                                        <input type="hidden" name="id" value="<?php echo (int)$row["id"]; ?>">
+                                        <button type="submit" class="delete">Delete</button>
                                     </form>
-
-                                <?php } ?>
-
+                                <?php else: ?>
+                                    <span style="color:#999;">(you)</span>
+                                <?php endif; ?>
                             </div>
-
                         </td>
-
                     </tr>
-
-                <?php } ?>
-
-            <?php } else { ?>
-
+                <?php endwhile; ?>
+            <?php else: ?>
                 <tr>
                     <td colspan="6">No users found.</td>
                 </tr>
-
-            <?php } ?>
-
+            <?php endif; ?>
         </table>
-
     </div>
 
-    <a href="dashboard.php">Back to Dashboard</a>
-
+    <a href="../index.php" class="back-link">Back to Dashboard</a>
 </div>
 
 </body>

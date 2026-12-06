@@ -31,6 +31,13 @@ CREATE TABLE IF NOT EXISTS users (
     department_id INT NULL,
     role_id INT NOT NULL,
     status ENUM('active', 'inactive') DEFAULT 'active',
+    email_verified TINYINT(1) DEFAULT 0,
+    email_verification_token VARCHAR(255) NULL,
+    password_reset_token VARCHAR(255) NULL,
+    password_reset_expires DATETIME NULL,
+    failed_login_attempts INT DEFAULT 0,
+    lockout_until DATETIME NULL,
+    remember_token VARCHAR(255) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_user_department
@@ -47,7 +54,18 @@ CREATE TABLE IF NOT EXISTS users (
 ) ENGINE=InnoDB;
 
 
--- 4. DEFAULT ROLES
+-- 4. LOGIN ATTEMPTS (IP-based rate limiting)
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    ip_address VARCHAR(45) NOT NULL,
+    attempts INT DEFAULT 0,
+    last_attempt DATETIME DEFAULT CURRENT_TIMESTAMP,
+    locked_until DATETIME NULL,
+    INDEX idx_ip (ip_address)
+) ENGINE=InnoDB;
+
+
+-- 5. DEFAULT ROLES
 INSERT IGNORE INTO roles (role_name, description)
 VALUES
 ('admin', 'Main inventory administrator'),

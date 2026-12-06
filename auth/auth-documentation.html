@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STORA - User Authentication System Documentation</title>
+    <style>
+        @page {
+            margin: 2cm;
+            @bottom-center {
+                content: "STORA Authentication System - Page " counter(page) " of " counter(pages);
+                font-family: Arial, sans-serif;
+                font-size: 9pt;
+                color: #666;
+            }
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #174c77;
+            border-bottom: 3px solid #174c77;
+            padding-bottom: 10px;
+            text-align: center;
+        }
+        h2 {
+            color: #102c4b;
+            border-left: 5px solid #2563a6;
+            padding-left: 15px;
+            margin-top: 30px;
+        }
+        h3 {
+            color: #174c77;
+            margin-top: 20px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #174c77;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        .file-box {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-left: 5px solid #174c77;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        .feature-card {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .feature-card h4 {
+            color: #174c77;
+            margin-top: 0;
+        }
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .success-box {
+            background: #d4edda;
+            border: 1px solid #28a745;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .code {
+            background: #f4f4f4;
+            border: 1px solid #ddd;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+        ul {
+            padding-left: 25px;
+        }
+        .footer {
+            margin-top: 50px;
+            border-top: 2px solid #174c77;
+            padding-top: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>STORA University Inventory System</h1>
+<p class="subtitle">User Authentication System - Complete Technical Documentation</p>
+
+<h2>1. System Overview</h2>
+<p>The authentication system manages user identity, authorization, and secure access. It covers registration, login, role-based access control (RBAC), email verification, password reset, remember me, rate limiting, session timeout, and admin user management.</p>
+
+<h2>2. File-by-File Breakdown</h2>
+
+<h3>2.1 Configuration Files</h3>
+
+<div class="file-box">
+<strong>config/db.php</strong><br>
+Database connection configuration. Loads credentials from <code>.env</code> (DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD, DB_DATABASE). Creates MySQLi connection, sets utf8mb4 charset, loads security.php, handles error reporting.
+</div>
+
+<div class="file-box">
+<strong>config/security.php</strong><br>
+Centralized security helper library containing all security functions.
+</div>
+
+<table>
+<tr><th>Function</th><th>Purpose</th></tr>
+<tr><td>generateToken()</td><td>Creates secure random tokens for email verification, password reset, remember me</td></tr>
+<tr><td>getClientIP()</td><td>Gets user's IP address for rate limiting</td></tr>
+<tr><td>enforceHTTPS()</td><td>Redirects to HTTPS in production</td></tr>
+<tr><td>validatePasswordStrength()</td><td>Checks password: 8+ chars, uppercase, lowercase, number, special character</td></tr>
+<tr><td>checkRateLimit()</td><td>IP-based login attempt limiting (5 attempts → 15 min lockout)</td></tr>
+<tr><td>checkUserLockout()</td><td>Per-user lockout check</td></tr>
+<tr><td>incrementFailedAttempts()</td><td>Counts failed logins per user</td></tr>
+<tr><td>resetUserFailedAttempts()</td><td>Clears failed attempts after successful login</td></tr>
+<tr><td>isSessionExpired()</td><td>Checks if 30 minutes of inactivity passed</td></tr>
+<tr><td>updateSessionActivity()</td><td>Updates last activity timestamp</td></tr>
+<tr><td>generateCSRFToken()</td><td>Creates CSRF token for form protection</td></tr>
+<tr><td>validateCSRFToken()</td><td>Verifies CSRF token on form submission</td></tr>
+<tr><td>sendEmail()</td><td>Sends verification and reset emails</td></tr>
+</table>
+
+<h3>2.2 Authentication Pages</h3>
+
+<div class="feature-card">
+<h4>login.php</h4>
+<p><strong>URL:</strong> <code>http://localhost/inventry-project/login.php</code></p>
+<p>Starts session, loads config/security, handles Remember Me auto-login, applies IP-based rate limiting, checks account lockout, verifies password using <code>password_verify()</code>, tracks failed attempts, regenerates session ID on success, stores user data in session, sets remember cookie if checked, redirects by role (admin → index.php, department_head → DepartmentHead/dashboard.php, teacher/staff → Teacher/dashboard.php), checks email verification, validates CSRF token.</p>
+</div>
+
+<div class="feature-card">
+<h4>signup.php</h4>
+<p><strong>URL:</strong> <code>http://localhost/inventry-project/signup.php</code></p>
+<p>Validates all fields, enforces password strength policy, checks for duplicate emails, looks up role_id from roles table, generates email verification token, inserts user with status='active' and email_verified=0, sends verification email with link to verify-email.php, validates CSRF token.</p>
+</div>
+
+<div class="feature-card">
+<h4>verify-email.php</h4>
+<p><strong>URL:</strong> <code>http://localhost/inventry-project/verify-email.php?token=...&uid=...</code></p>
+<p>Receives token and user ID from email link, looks up user, verifies token matches stored hash using <code>password_verify()</code>, sets email_verified=1, clears token, auto-logs in user, redirects to login with success message.</p>
+</div>
+
+<div class="feature-card">
+<h4>forgot-password.php</h4>
+<p><strong>URL:</strong> <code>http://localhost/inventry-project/forgot-password.php</code></p>
+<p>Accepts email, looks up user without revealing if email exists (security against enumeration), generates reset token with 1-hour expiry, sends reset link email, shows generic success message.</p>
+</div>
+
+<div class="feature-card">
+<h4>reset-password.php</h4>
+<p><strong>URL:</strong> <code>http://localhost/inventry-project/reset-password.php?token=...&uid=...</code></p>
+<p>Validates reset token exists and matches hash, checks token not expired, validates new password strength, hashes new password, clears reset token from database, redirects to login.</p>
+</div>
+
+<div class="feature-card">
+<h4>logout.php</h4>
+<p><strong>URL:</strong> <code>http://localhost/inventry-project/logout.php</code></p>
+<p>Clears remember token from database, deletes remember me cookie, destroys PHP session, redirects to login page.</p>
+</div>
+
+<h3>2.3 Protected Dashboard Pages</h3>
+
+<table>
+<tr><th>Page</th><th>URL</th><th>Access Role</th></tr>
+<tr><td>Admin Dashboard</td><td>index.php</td><td>admin</td></tr>
+<tr><td>Teacher Dashboard</td><td>Teacher/dashboard.php</td><td>teacher, staff</td></tr>
+<tr><td>Department Head Dashboard</td><td>DepartmentHead/dashboard.php</td><td>department_head</td></tr>
+</table>
+
+<p>All dashboards protect against: missing session, session timeout (30 min), wrong role, unverified email.</p>
+
+<div class="file-box">
+<strong>admin/auth.php</strong><br>
+Gatekeeper for all admin pages. Checks user is logged in, role is exactly "admin", session not expired, email verified. Generates CSRF token.
+</div>
+
+<h3>2.4 Admin User Management</h3>
+
+<div class="file-box">
+<strong>admin/manage_users.php</strong><br>
+URL: <code>http://localhost/inventry-project/admin/manage_users.php</code><br>
+Three actions:<br>
+• <strong>Add User:</strong> Validates input, checks duplicate email, looks up role_id, hashes password, inserts user with department<br>
+• <strong>Change Role:</strong> Dropdown per user row, updates role_id, prevents self-role-change<br>
+• <strong>Delete User:</strong> Deletes user by ID, prevents self-deletion<br>
+All actions protected by CSRF tokens and JavaScript confirmation dialogs.
+</div>
+
+<h2>3. Database Schema</h2>
+
+<h3>Original Tables</h3>
+<ul>
+<li><strong>departments:</strong> department_id, department_name, description</li>
+<li><strong>roles:</strong> role_id, role_name, description (admin, department_head, teacher, staff)</li>
+<li><strong>users:</strong> user_id, full_name, email, password, department_id, role_id, status, created_at</li>
+</ul>
+
+<h3>New Columns Added to users Table</h3>
+<table>
+<tr><th>Column</th><th>Type</th><th>Purpose</th></tr>
+<tr><td>email_verified</td><td>TINYINT(1)</td><td>0 = unverified, 1 = verified</td></tr>
+<tr><td>email_verification_token</td><td>VARCHAR(255)</td><td>Hashed token for email verification</td></tr>
+<tr><td>password_reset_token</td><td>VARCHAR(255)</td><td>Hashed token for password reset</td></tr>
+<tr><td>password_reset_expires</td><td>DATETIME</td><td>Reset token expiry (1 hour)</td></tr>
+<tr><td>failed_login_attempts</td><td>INT</td><td>Counter for lockout</td></tr>
+<tr><td>lockout_until</td><td>DATETIME</td><td>When lockout expires</td></tr>
+<tr><td>remember_token</td><td>VARCHAR(255)</td><td>Hashed token for remember me</td></tr>
+</table>
+
+<h3>New Table</h3>
+<table>
+<tr><th>Table</th><th>Purpose</th></tr>
+<tr><td>login_attempts</th><td>IP-based rate limiting (5 attempts → lockout)</td></tr>
+</table>
+
+<h2>4. Security Features Explained</h2>
+
+<div class="feature-card">
+<h4>A. Password Hashing</h4>
+<p><code>password_hash($password, PASSWORD_DEFAULT)</code> - Never stores plain text passwords. If database is stolen, attackers cannot read passwords.</p>
+</div>
+
+<div class="feature-card">
+<h4>B. Password Strength Policy</h4>
+<p>Requires 8+ characters, uppercase, lowercase, number, and special character.</p>
+</div>
+
+<div class="feature-card">
+<h4>C. Rate Limiting & Lockout</h4>
+<p>5 failed attempts → 15 minutes lockout (per IP and per user). Prevents brute-force attacks.</p>
+</div>
+
+<div class="feature-card">
+<h4>D. CSRF Protection</h4>
+<p>Hidden token in every form, validated on submission. Prevents attackers from forging requests.</p>
+</div>
+
+<div class="feature-card">
+<h4>E. Session Timeout</h4>
+<p>30-minute inactivity limit. Expired sessions redirect to login.</p>
+</div>
+
+<div class="feature-card">
+<h4>F. HTTPS Enforcement</h4>
+<p>Redirects to HTTPS in production. Prevents credentials being sent in plain text.</p>
+</div>
+
+<div class="feature-card">
+<h4>G. Remember Me</h4>
+<p>Token stored in database (hashed) + secure HttpOnly cookie. Users stay logged in across browser sessions.</p>
+</div>
+
+<h2>5. Role-Based Access Control</h2>
+
+<table>
+<tr><th>Role</th><th>Dashboard</th><th>Can Manage Users</th></tr>
+<tr><td>Admin</td><td>index.php</td><td>Yes</td></tr>
+<tr><td>Department Head</td><td>DepartmentHead/dashboard.php</td><td>No</td></tr>
+<tr><td>Teacher</td><td>Teacher/dashboard.php</td><td>No</td></tr>
+<tr><td>Staff</td><td>Teacher/dashboard.php</td><td>No</td></tr>
+</table>
+
+<h2>6. Testing Checklist</h2>
+<ul>
+<li>Registration → Account created, verification email sent</li>
+<li>Login → Redirected to correct dashboard by role</li>
+<li>Wrong password 5× → Account locked for 15 minutes</li>
+<li>Forgot password → Reset link sent to email</li>
+<li>Reset password → Password changed, redirected to login</li>
+<li>Remember me → Auto-logged in after browser restart</li>
+<li>Admin access → Can add, change role, delete users</li>
+<li>Non-admin access → Redirected to login (access denied)</li>
+</ul>
+
+<div class="warning">
+<strong>Important for Production:</strong> Set <code>APP_ENV=production</code> in .env to hide errors and enforce HTTPS. Configure a real SMTP mail server so verification emails are actually delivered.
+</div>
+
+<div class="success-box">
+<strong>System Status: COMPLETE ✅</strong><br>
+Registration, login, role-based access, email verification, password reset, remember me, rate limiting, session timeout, and admin user management are all implemented.
+</div>
+
+<div class="footer">
+STORA University Inventory System - User Authentication Documentation<br>
+Generated for academic defense purposes
+</div>
+
+</body>
+</html>
