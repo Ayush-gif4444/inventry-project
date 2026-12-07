@@ -38,6 +38,44 @@ if ($_SESSION['role'] !== 'admin') {
 }
 
 $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
+
+// Available dashboard pages
+$pages = [
+    'dashboard' => [
+        'title' => 'Dashboard',
+        'subtitle' => 'Welcome back to your workspace'
+    ],
+    'add' => [
+        'title' => 'Add Product',
+        'subtitle' => 'Add a new item to your inventory'
+    ],
+    'view' => [
+        'title' => 'View Inventory',
+        'subtitle' => 'Manage your inventory items'
+    ],
+    'edit' => [
+        'title' => 'Edit Product',
+        'subtitle' => 'Update inventory information'
+    ],
+    'details' => [
+        'title' => 'Product Details',
+        'subtitle' => 'View complete product information'
+    ],
+    'categories' => [
+        'title' => 'Categories',
+        'subtitle' => 'Manage inventory categories'
+    ]
+];
+
+$page = $_GET['page'] ?? 'dashboard';
+
+if (!array_key_exists($page, $pages)) {
+    $page = 'dashboard';
+}
+
+$pageTitle = $pages[$page]['title'];
+$pageSubtitle = $pages[$page]['subtitle'];
+
 ?>
 
 <!DOCTYPE html>
@@ -80,12 +118,32 @@ $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
         </button>
 
         <div class="submenu" id="inventoryMenu">
-            <a href="#">Add Product</a>
-            <a href="#">Edit Product</a>
-            <a href="#">Product Details</a>
-            <a href="#">Categories</a>
-            <a href="admin/manage_users.php">Users</a>
-        </div>
+
+    <a href="index.php?page=add">
+        Add Product
+    </a>
+
+    <a href="index.php?page=view">
+        View Inventory
+    </a>
+
+    <a href="index.php?page=edit">
+        Edit Product
+    </a>
+
+    <a href="index.php?page=details">
+        Product Details
+    </a>
+
+    <a href="index.php?page=categories">
+        Categories
+    </a>
+
+    <a href="admin/manage_users.php">
+        Users
+    </a>
+
+</div>
 
         <!-- PURCHASE -->
         <button class="menu-link menu-toggle" data-menu="purchaseMenu">
@@ -166,8 +224,9 @@ $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
                 </button>
 
                 <div>
-                    <h2>Dashboard</h2>
-                    <p>Welcome back to your workspace</p>
+                    <h2><?php echo htmlspecialchars($pageTitle); ?></h2>
+
+                    <p><?php echo htmlspecialchars($pageSubtitle); ?></p>
                 </div>
             </div>
 
@@ -256,6 +315,20 @@ $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
 
         <!-- DASHBOARD CONTENT -->
         <section class="page-content">
+
+        <?php if ($page === 'dashboard'): ?>
+
+    <!-- KEEP ALL YOUR EXISTING DASHBOARD CONTENT HERE -->
+
+<?php elseif ($page === 'add'): ?>
+
+    <?php include __DIR__ . '/admin/inventory/add.php'; ?>
+
+<?php else: ?>
+
+    <h2>Page coming soon</h2>
+
+<?php endif; ?>
 
             <div class="welcome-section">
                 <div>
