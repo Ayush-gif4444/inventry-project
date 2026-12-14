@@ -1,0 +1,787 @@
+
+/* ==========================================
+   STORA INVENTORY MODULE
+   Add Product Page
+========================================== */
+
+.page-content .inventory-page-heading {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 28px !important;
+}
+
+.page-content .inventory-page-heading h1 {
+    font-size: 27px !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    margin: 0 0 8px !important;
+}
+
+.page-content .inventory-page-heading p {
+    font-size: 14px !important;
+    color: #64748b !important;
+    margin: 0 !important;
+}
+
+.page-content .inventory-back-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 9px !important;
+    padding: 11px 16px !important;
+    border: 1px solid #dbe2ea !important;
+    border-radius: 8px !important;
+    background: white !important;
+    color: #475569 !important;
+    text-decoration: none !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+
+/* FORM CARD */
+
+.page-content .inventory-form-card {
+    display: block !important;
+    width: 100% !important;
+    max-width: 1100px !important;
+    box-sizing: border-box !important;
+    padding: 32px !important;
+    margin: 0 auto 25px 0 !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* CARD HEADER */
+
+.page-content .inventory-form-card-heading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 15px !important;
+    padding-bottom: 23px !important;
+    margin-bottom: 28px !important;
+    border-bottom: 1px solid #edf0f5 !important;
+}
+
+.page-content .inventory-form-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 48px !important;
+    height: 48px !important;
+    flex-shrink: 0;
+    background: #edf4ff !important;
+    color: #3978df !important;
+    border-radius: 10px !important;
+    font-size: 20px !important;
+}
+
+.page-content .inventory-form-card-heading h2 {
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    margin: 0 0 5px !important;
+}
+
+.page-content .inventory-form-card-heading p {
+    font-size: 13px !important;
+    color: #94a3b8 !important;
+    margin: 0 !important;
+}
+
+/* FORM GRID */
+
+.page-content .inventory-form-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 25px 30px !important;
+    width: 100% !important;
+}
+
+.page-content .inventory-field {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+.page-content .inventory-field-full {
+    grid-column: 1 / -1 !important;
+}
+
+.page-content .inventory-field label {
+    display: block !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    margin: 0 !important;
+}
+
+.page-content .inventory-field label span {
+    color: #e05252 !important;
+}
+
+/* INPUTS */
+
+.page-content .inventory-field input,
+.page-content .inventory-field select,
+.page-content .inventory-field textarea {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 12px 14px !important;
+    border: 1px solid #dbe2ea !important;
+    border-radius: 7px !important;
+    background: #ffffff !important;
+    color: #334155 !important;
+    font-family: inherit !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+    outline: none !important;
+    margin: 0 !important;
+}
+
+.page-content .inventory-field input,
+.page-content .inventory-field select {
+    height: 46px !important;
+}
+
+.page-content .inventory-field textarea {
+    min-height: 115px !important;
+    resize: vertical !important;
+}
+
+.page-content .inventory-field input:focus,
+.page-content .inventory-field select:focus,
+.page-content .inventory-field textarea:focus {
+    border-color: #3978df !important;
+    box-shadow: 0 0 0 3px rgba(57, 120, 223, 0.12) !important;
+}
+
+.page-content .inventory-field input::placeholder,
+.page-content .inventory-field textarea::placeholder {
+    color: #a0aaba !important;
+}
+
+.page-content .inventory-field small {
+    font-size: 12px !important;
+    color: #94a3b8 !important;
+    line-height: 1.5 !important;
+}
+
+/* BUTTONS */
+
+.page-content .inventory-form-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-top: 30px !important;
+    padding-top: 23px !important;
+    border-top: 1px solid #edf0f5 !important;
+}
+
+.page-content .inventory-cancel-button,
+.page-content .inventory-submit-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    min-height: 44px !important;
+    padding: 0 22px !important;
+    border-radius: 7px !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+}
+
+.page-content .inventory-cancel-button {
+    color: #475569 !important;
+    background: white !important;
+    border: 1px solid #dbe2ea !important;
+}
+
+.page-content .inventory-submit-button {
+    color: white !important;
+    background: #3978df !important;
+    border: 1px solid #3978df !important;
+}
+
+.page-content .inventory-submit-button:hover {
+    background: #2866ca !important;
+}
+
+.page-content .inventory-submit-button:disabled {
+    opacity: 0.5 !important;
+    cursor: not-allowed !important;
+}
+
+/* ALERTS */
+
+.page-content .inventory-alert {
+    padding: 15px 18px !important;
+    border-radius: 8px !important;
+    margin-bottom: 22px !important;
+    font-size: 14px !important;
+}
+
+.page-content .inventory-alert.success {
+    color: #176b42 !important;
+    background: #eaf8f0 !important;
+    border: 1px solid #bce8cd !important;
+}
+
+.page-content .inventory-alert.error {
+    color: #a52d37 !important;
+    background: #fff0f0 !important;
+    border: 1px solid #f2c5c8 !important;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+    .page-content .inventory-form-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .page-content .inventory-field-full {
+        grid-column: auto !important;
+    }
+
+    .page-content .inventory-form-card {
+        padding: 20px !important;
+    }
+
+    .page-content .inventory-form-actions {
+        flex-direction: column-reverse !important;
+        align-items: stretch !important;
+    }
+
+    .page-content .inventory-cancel-button,
+    .page-content .inventory-submit-button {
+        width: 100% !important;
+    }
+}
+
+
+/* ==========================================
+   VIEW INVENTORY PAGE
+========================================== */
+
+.page-content .inventory-add-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 18px;
+    background: #3978df;
+    color: white;
+    border-radius: 7px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.page-content .inventory-add-button:hover {
+    background: #2866ca;
+}
+
+/* SUMMARY CARDS */
+
+.inventory-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.inventory-summary-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.inventory-summary-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    font-size: 19px;
+}
+
+.inventory-summary-icon.blue {
+    background: #edf4ff;
+    color: #3978df;
+}
+
+.inventory-summary-icon.green {
+    background: #eaf8f0;
+    color: #21965c;
+}
+
+.inventory-summary-icon.orange {
+    background: #fff3e5;
+    color: #e58a24;
+}
+
+.inventory-summary-card span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.inventory-summary-card h2 {
+    margin-top: 5px;
+    color: #1e293b;
+    font-size: 25px;
+}
+
+/* TABLE CARD */
+
+.inventory-table-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 24px;
+    width: 100%;
+}
+
+.inventory-table-heading {
+    margin-bottom: 22px;
+}
+
+.inventory-table-heading h2 {
+    color: #1e293b;
+    font-size: 18px;
+    margin-bottom: 6px;
+}
+
+.inventory-table-heading p {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+/* FILTERS */
+
+.inventory-filter-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.inventory-search-field {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+}
+
+.inventory-search-field i {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+}
+
+.inventory-search-field input,
+.inventory-filter-form select {
+    height: 42px;
+    border: 1px solid #dbe2ea;
+    border-radius: 7px;
+    padding: 0 12px;
+    background: white;
+    color: #475569;
+    font-size: 13px;
+    outline: none;
+    min-width: 130px;
+}
+
+.inventory-search-field input {
+    width: 100%;
+    padding-left: 38px;
+}
+
+.inventory-filter-form select:focus,
+.inventory-search-field input:focus {
+    border-color: #3978df;
+}
+
+.inventory-filter-button,
+.inventory-reset-button {
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.inventory-filter-button {
+    border: none;
+    background: #3978df;
+    color: white;
+}
+
+.inventory-reset-button {
+    border: 1px solid #dbe2ea;
+    color: #64748b;
+    background: white;
+}
+
+/* PRODUCT TABLE */
+
+.inventory-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.inventory-products-table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+.inventory-products-table th {
+    padding: 15px 13px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.inventory-products-table td {
+    padding: 15px 13px;
+    color: #475569;
+    font-size: 13px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.inventory-products-table tbody tr:hover {
+    background: #fafcff;
+}
+
+.inventory-product-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.inventory-product-name strong {
+    color: #334155;
+    font-size: 13px;
+}
+
+.product-table-icon {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #edf4ff;
+    color: #3978df;
+    border-radius: 7px;
+}
+
+.product-code {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.inventory-products-table td small {
+    color: #94a3b8;
+    margin-left: 3px;
+}
+
+.product-type-badge,
+.product-status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.product-type-badge {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.product-status.active {
+    background: #eaf8f0;
+    color: #16834e;
+}
+
+.product-status.low {
+    background: #fff3e5;
+    color: #c47a20;
+}
+
+.product-status.inactive {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+/* ACTIONS */
+
+.inventory-action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.inventory-action {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.inventory-action.view {
+    color: #3978df;
+    background: #edf4ff;
+}
+
+.inventory-action.edit {
+    color: #d18a25;
+    background: #fff5e8;
+}
+
+/* EMPTY STATE */
+
+.inventory-empty-state {
+    text-align: center !important;
+    padding: 55px 20px !important;
+}
+
+.inventory-empty-state > i {
+    font-size: 35px;
+    color: #94a3b8;
+    margin-bottom: 15px;
+}
+
+.inventory-empty-state h3 {
+    color: #334155;
+    margin-bottom: 8px;
+}
+
+.inventory-empty-state p {
+    color: #94a3b8;
+    margin-bottom: 15px;
+}
+
+.inventory-empty-state a {
+    color: #3978df;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+    .inventory-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .inventory-table-card {
+        padding: 15px;
+    }
+
+    .inventory-filter-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .inventory-search-field {
+        width: 100%;
+    }
+
+    .inventory-filter-form select,
+    .inventory-filter-button,
+    .inventory-reset-button {
+        width: 100%;
+    }
+}
+
+
+/* ==========================================
+   STORA - EDIT PRODUCT
+========================================== */
+
+.inventory-locked-input {
+    background: #f1f5f9 !important;
+    color: #64748b !important;
+    cursor: not-allowed !important;
+    border-color: #e2e8f0 !important;
+}
+
+.page-content .inventory-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.page-content .inventory-field textarea {
+    width: 100%;
+    min-height: 110px;
+    padding: 13px 14px;
+    border: 1px solid #dbe2ea;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 13px;
+    color: #334155;
+    resize: vertical;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.page-content .inventory-field textarea:focus {
+    border-color: #3978df;
+}
+
+.page-content .inventory-field small {
+    color: #94a3b8;
+    font-size: 11px;
+}
+
+.page-content .inventory-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 30px;
+    padding-top: 23px;
+    border-top: 1px solid #edf0f5;
+}
+
+.page-content .inventory-cancel-button,
+.page-content .inventory-submit-button {
+    min-height: 42px;
+    padding: 0 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.page-content .inventory-cancel-button {
+    background: white;
+    border: 1px solid #dbe2ea;
+    color: #64748b;
+}
+
+.page-content .inventory-submit-button {
+    background: #3978df;
+    border: 1px solid #3978df;
+    color: white;
+}
+
+.page-content .inventory-submit-button:hover {
+    background: #2866ca;
+}
+
+.page-content .inventory-cancel-button:hover {
+    background: #f8fafc;
+}
+
+@media (max-width: 600px) {
+    .page-content .inventory-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .page-content .inventory-cancel-button,
+    .page-content .inventory-submit-button {
+        width: 100%;
+    }
+}
+
+
+/* ==========================================
+   STORA - CATEGORY MANAGEMENT
+========================================== */
+
+.category-form-card {
+    max-width: 1100px !important;
+}
+
+.category-list-card {
+    margin-top: 25px;
+}
+
+.category-toggle-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.inventory-action.deactivate {
+    border: none;
+    background: #fff0f0;
+    color: #dc4545;
+    cursor: pointer;
+}
+
+.inventory-action.activate {
+    border: none;
+    background: #eaf8f0;
+    color: #16834e;
+    cursor: pointer;
+}
+
+.inventory-action.deactivate:hover {
+    background: #ffe0e0;
+}
+
+.inventory-action.activate:hover {
+    background: #d6f2e1;
+}
+
+.category-toggle-form button {
+    font-size: 12px;
+}
+
+.category-list-card .inventory-table-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.category-list-card .inventory-products-table td {
+    vertical-align: middle;
+}
+
+@media (max-width: 700px) {
+    .category-form-card {
+        padding: 20px !important;
+    }
+}
