@@ -53,7 +53,7 @@ require_once __DIR__ . "/security.php";
 // ==========================================
 
 $host = getenv("DB_HOST") ?: "127.0.0.1";
-$port = (int)(getenv("DB_PORT") ?: 3307);
+$port = (int)(getenv("DB_PORT") ?: 3306);
 $username = getenv("DB_USERNAME") ?: "root";
 $password = getenv("DB_PASSWORD") ?: "";
 $database = getenv("DB_DATABASE") ?: "UniversityInventory";
