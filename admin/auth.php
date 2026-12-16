@@ -1,8 +1,10 @@
 
 <?php
 
-// Start the session
-session_start();
+// Start the session (only if not already active)
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
 
 // Load config and security helpers
 require_once __DIR__ . "/../config/db.php";
