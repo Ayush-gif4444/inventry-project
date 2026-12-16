@@ -246,19 +246,27 @@ $inventoryPages = [
         </button>
 
 
-        <div class="submenu" id="purchaseMenu">
+        
+<div class="submenu" id="purchaseMenu">
 
-            <a href="#">Suppliers</a>
+    <a href="#">Suppliers</a>
 
-            <a href="#">Purchase</a>
+    <a href="#">Purchase</a>
 
-            <a href="#">Sales / Orders</a>
+    <!-- SALES / ORDERS -->
+    <a href="admin/sales/index.php">
+        Sales / Orders
+    </a>
 
-            <a href="#">Invoices</a>
+    <a href="#">Invoices</a>
 
-            <a href="#">Return & Refund</a>
+    <!-- RETURNS & REFUND -->
+    <a href="admin/returns/index.php">
+        Return & Refund
+    </a>
 
-        </div>
+</div>
+
 
 
         <!-- ==================================

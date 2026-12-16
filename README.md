@@ -187,3 +187,41 @@ The Admin Inventory Management module includes:
 | `inventory_items` | Stores product details, category references, quantities, and stock information. |
 
 **Important:** Categories are deactivated instead of permanently deleted to preserve existing product relationships and allow future reactivation.
+
+
+CREATE DATABASE IF NOT EXISTS UniversityInventory;
+
+USE UniversityInventory;
+
+-- 1. INVENTORY CATEGORIES
+CREATE TABLE IF NOT EXISTS categories (
+    category_id INT AUTO_INCREMENT PRIMARY KEY,
+    category_name VARCHAR(100) NOT NULL UNIQUE,
+    description TEXT,
+    status ENUM('active', 'inactive') DEFAULT 'active',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+
+-- 2. INVENTORY ITEMS
+CREATE TABLE IF NOT EXISTS inventory_items (
+    item_id INT AUTO_INCREMENT PRIMARY KEY,
+    item_code VARCHAR(50) UNIQUE,
+    item_name VARCHAR(150) NOT NULL,
+    category_id INT NOT NULL,
+    item_type ENUM('consumable', 'asset') NOT NULL,
+    unit VARCHAR(30) NOT NULL DEFAULT 'pieces',
+    quantity INT NOT NULL DEFAULT 0,
+    minimum_stock INT NOT NULL DEFAULT 0,
+    description TEXT,
+    status ENUM('active', 'inactive') DEFAULT 'active',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_item_category
+        FOREIGN KEY (category_id)
+        REFERENCES categories(category_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE
+) ENGINE=InnoDB;
