@@ -38,6 +38,10 @@ if ($_SESSION['role'] !== 'admin') {
 }
 
 $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
+
+// Page routing for same-page navigation
+$currentPage = $_GET['page'] ?? 'dashboard';
+define('VIEW_ADMIN_USERS', $currentPage === 'users');
 ?>
 
 <!DOCTYPE html>
@@ -84,7 +88,7 @@ $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
             <a href="#">Edit Product</a>
             <a href="#">Product Details</a>
             <a href="#">Categories</a>
-            <a href="admin/manage_users.php">Users</a>
+            <a href="index.php?page=users">Users</a>
         </div>
 
         <!-- PURCHASE -->
@@ -124,7 +128,7 @@ $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
         <div class="submenu" id="accountMenu">
             <a href="login.php">Login</a>
             <a href="#">Sign Up</a>
-            <a href="admin/manage_users.php">Users</a>
+            <a href="index.php?page=users">Users</a>
         </div>
 
         <div class="sidebar-label other-label">OTHER</div>
@@ -255,6 +259,7 @@ $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
 
 
         <!-- DASHBOARD CONTENT -->
+        <?php if ($currentPage === 'dashboard'): ?>
         <section class="page-content">
 
             <div class="welcome-section">
@@ -405,6 +410,9 @@ $adminName = htmlspecialchars($_SESSION['name'] ?? 'Administrator');
             </div>
 
         </section>
+        <?php elseif ($currentPage === 'users'): ?>
+            <?php require_once __DIR__ . "/admin/manage_users.php"; ?>
+        <?php endif; ?>
 
 
         <!-- FOOTER -->
