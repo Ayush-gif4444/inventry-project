@@ -189,12 +189,40 @@ $inventoryPages = [
 
         </button>
 
-        <div class="submenu" id="inventoryMenu">
-            <a href="#">Add Product</a>
-            <a href="#">Edit Product</a>
-            <a href="#">Product Details</a>
-            <a href="#">Categories</a>
-            <a href="admin/manage_users.php">Users</a>
+
+        <div
+            class="submenu <?php echo in_array($page, $inventoryPages, true) ? 'show' : ''; ?>"
+            id="inventoryMenu"
+        >
+
+            <a
+                href="index.php?page=add"
+                class="<?php echo $page === 'add' ? 'active' : ''; ?>"
+            >
+                Add Product
+            </a>
+
+
+            <a
+                href="index.php?page=view"
+                class="<?php echo $page === 'view' ? 'active' : ''; ?>"
+            >
+                View Inventory
+            </a>
+
+
+            <a
+                href="index.php?page=categories"
+                class="<?php echo $page === 'categories' ? 'active' : ''; ?>"
+            >
+                Categories
+            </a>
+
+
+            <a href="admin/manage_users.php">
+                Users
+            </a>
+
         </div>
 
 
@@ -301,7 +329,14 @@ $inventoryPages = [
             <a href="login.php">Login</a>
 
             <a href="#">Sign Up</a>
+
             <a href="admin/manage_users.php">Users</a>
+
+        </div>
+
+
+        <div class="sidebar-label other-label">
+            OTHER
         </div>
 
 
@@ -565,7 +600,12 @@ $inventoryPages = [
         </header>
 
 
-        <!-- DASHBOARD CONTENT -->
+
+        <!-- ======================================
+             MAIN PAGE CONTENT
+             ONLY THIS SECTION CHANGES
+        ======================================= -->
+
         <section class="page-content">
 
 
@@ -945,9 +985,6 @@ $inventoryPages = [
 
 
         </section>
-        <?php elseif ($currentPage === 'users'): ?>
-            <?php require_once __DIR__ . "/admin/manage_users.php"; ?>
-        <?php endif; ?>
 
 
 
