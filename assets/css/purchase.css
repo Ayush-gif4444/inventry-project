@@ -1,0 +1,413 @@
+/* =========================================
+   STORA - PURCHASE MANAGEMENT
+========================================= */
+
+.purchase-page {
+    width: 100%;
+    padding: 5px 2px 30px;
+    color: #172033;
+}
+
+.purchase-page * {
+    box-sizing: border-box;
+}
+
+.purchase-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+.purchase-heading h2 {
+    font-size: 23px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.purchase-heading p,
+.purchase-panel > p {
+    font-size: 13px;
+    color: #7b8495;
+}
+
+/* =========================================
+   STATISTICS
+========================================= */
+
+.purchase-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 17px;
+    margin-bottom: 25px;
+}
+
+.purchase-stat {
+    background: #ffffff;
+    border: 1px solid #e9edf3;
+    border-radius: 12px;
+    padding: 20px;
+    min-height: 125px;
+    position: relative;
+    box-shadow: 0 3px 12px rgba(20, 35, 60, 0.035);
+}
+
+.purchase-stat span {
+    display: block;
+    font-size: 13px;
+    color: #7b8495;
+    margin-bottom: 13px;
+}
+
+.purchase-stat h2 {
+    font-size: 25px;
+    font-weight: 700;
+    color: #172033;
+    overflow-wrap: anywhere;
+}
+
+.purchase-stat > i {
+    position: absolute;
+    top: 19px;
+    right: 19px;
+    font-size: 20px;
+    color: #5378e8;
+    background: #eef2ff;
+    padding: 12px;
+    border-radius: 10px;
+}
+
+/* =========================================
+   PANELS
+========================================= */
+
+.purchase-panel {
+    background: #ffffff;
+    border: 1px solid #e9edf3;
+    border-radius: 12px;
+    padding: 23px;
+    margin-bottom: 23px;
+    box-shadow: 0 3px 12px rgba(20, 35, 60, 0.035);
+}
+
+.purchase-panel h3 {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 7px;
+}
+
+.purchase-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 12px;
+}
+
+.purchase-panel-heading p {
+    color: #8791a2;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+/* =========================================
+   FORMS
+========================================= */
+
+.purchase-form {
+    margin-top: 20px;
+}
+
+.purchase-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.purchase-form-grid > div {
+    min-width: 0;
+}
+
+.purchase-form-grid .full-width {
+    grid-column: 1 / -1;
+}
+
+.purchase-form label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #3c4658;
+}
+
+.purchase-form input,
+.purchase-form select,
+.purchase-form textarea {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #dfe4ec;
+    background: #ffffff;
+    padding: 12px 13px;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #263247;
+    outline: none;
+    transition: 0.2s;
+}
+
+.purchase-form textarea {
+    min-height: 95px;
+    resize: vertical;
+}
+
+.purchase-form input:focus,
+.purchase-form select:focus,
+.purchase-form textarea:focus {
+    border-color: #5378e8;
+    box-shadow: 0 0 0 3px rgba(83, 120, 232, 0.10);
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.purchase-btn {
+    border: none;
+    padding: 11px 17px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: 0.2s;
+}
+
+.purchase-btn.primary {
+    background: #4d70df;
+    color: #ffffff;
+}
+
+.purchase-btn.primary:hover {
+    background: #385bc9;
+}
+
+.purchase-btn.secondary {
+    background: #edf1f8;
+    color: #35435c;
+}
+
+.purchase-btn.secondary:hover {
+    background: #e0e7f2;
+}
+
+/* =========================================
+   RETURN ACTION BUTTONS
+========================================= */
+
+.return-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+/* =========================================
+   TABLE
+========================================= */
+
+.purchase-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.purchase-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 750px;
+}
+
+.purchase-table th {
+    background: #f7f9fc;
+    color: #778297;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: left;
+    padding: 14px 13px;
+    white-space: nowrap;
+}
+
+.purchase-table td {
+    padding: 15px 13px;
+    border-bottom: 1px solid #edf0f5;
+    font-size: 13px;
+    color: #344055;
+    vertical-align: middle;
+}
+
+.purchase-table tbody tr:hover {
+    background: #fafbfe;
+}
+
+.purchase-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.empty-row {
+    text-align: center;
+    padding: 35px !important;
+    color: #939bad !important;
+}
+
+.table-subtext {
+    display: block;
+    font-size: 11px;
+    color: #929bad;
+    margin-top: 4px;
+}
+
+/* =========================================
+   STATUS
+========================================= */
+
+.purchase-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.purchase-status.pending {
+    background: #fff4db;
+    color: #b7791f;
+}
+
+.purchase-status.approved,
+.purchase-status.paid,
+.purchase-status.completed,
+.purchase-status.refunded,
+.purchase-status.allocated {
+    background: #e4f7ed;
+    color: #18834c;
+}
+
+.purchase-status.rejected,
+.purchase-status.failed,
+.purchase-status.cancelled {
+    background: #fee9e9;
+    color: #d14343;
+}
+
+.purchase-status.partial {
+    background: #e8efff;
+    color: #4365c5;
+}
+
+/* =========================================
+   ROW ACTIONS
+========================================= */
+
+.return-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.return-row-actions form {
+    margin: 0;
+}
+
+.small-action {
+    border: none;
+    padding: 7px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.small-action.approve {
+    background: #e2f6eb;
+    color: #16834c;
+}
+
+.small-action.reject {
+    background: #fee9e9;
+    color: #cf4141;
+}
+
+.small-action.refund-trigger {
+    background: #e8efff;
+    color: #4565c5;
+}
+
+/* =========================================
+   ALERTS
+========================================= */
+
+.purchase-alert {
+    padding: 13px 16px;
+    margin-bottom: 20px;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.purchase-alert.success {
+    background: #e7f7ed;
+    color: #187c47;
+    border: 1px solid #c6ebd3;
+}
+
+.purchase-alert.error {
+    background: #fff0f0;
+    color: #c03939;
+    border: 1px solid #f5cccc;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1100px) {
+    .purchase-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .purchase-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .purchase-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .purchase-form-grid .full-width {
+        grid-column: auto;
+    }
+
+    .purchase-panel {
+        padding: 16px;
+    }
+
+    .purchase-heading h2 {
+        font-size: 20px;
+    }
+
+    .purchase-btn {
+        width: 100%;
+    }
+
+    .return-actions {
+        flex-direction: column;
+    }
+}

@@ -82,7 +82,22 @@ $pages = [
     'categories' => [
         'title' => 'Categories',
         'subtitle' => 'Manage inventory categories'
-    ]
+    ],
+
+    'purchase' => [
+    'title' => 'Purchase Management',
+    'subtitle' => 'Manage university purchases'
+],
+
+'sales' => [
+    'title' => 'Sales & Orders',
+    'subtitle' => 'Manage sales and orders'
+],
+
+'returns' => [
+    'title' => 'Return & Refund',
+    'subtitle' => 'Manage returned products and refunds'
+]
 
 ];
 
@@ -108,6 +123,12 @@ $inventoryPages = [
     'categories'
 ];
 
+$purchasePages = [
+    'purchase',
+    'sales',
+    'returns'
+];
+
 ?>
 
 <!DOCTYPE html>
@@ -126,6 +147,7 @@ $inventoryPages = [
     <link rel="stylesheet" href="assets/css/dashboard.css?v=3">
 
     <link rel="stylesheet" href="assets/css/inventory.css?v=2">
+    <link rel="stylesheet" href="assets/css/purchase.css?v=1">
 
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -229,44 +251,39 @@ $inventoryPages = [
         <!-- ==================================
              PURCHASE MENU
         =================================== -->
+<button
+    type="button"
+    class="menu-link menu-toggle
+    <?php echo in_array($page, $purchasePages, true) ? 'open' : ''; ?>"
+    data-menu="purchaseMenu"
+>
+    <span>
+        <i class="fa-solid fa-cart-shopping"></i>
+        Purchase
+    </span>
 
-        <button
-            type="button"
-            class="menu-link menu-toggle"
-            data-menu="purchaseMenu"
-        >
+    <i class="fa-solid fa-chevron-down arrow"></i>
+</button>
 
-            <span>
-                <i class="fa-solid fa-cart-shopping"></i>
-                Purchase
-            </span>
+<div class="submenu <?php echo in_array($page, $purchasePages, true) ? 'show' : ''; ?>"
+     id="purchaseMenu">
 
-            <i class="fa-solid fa-chevron-down arrow"></i>
+    <a href="index.php?page=purchase"
+       class="<?php echo $page === 'purchase' ? 'active' : ''; ?>">
+        Purchase Dashboard
+    </a>
 
-        </button>
-
-
-        
-<div class="submenu" id="purchaseMenu">
-
-    <a href="#">Suppliers</a>
-
-    <a href="#">Purchase</a>
-
-    <!-- SALES / ORDERS -->
-    <a href="admin/sales/index.php">
+    <a href="index.php?page=sales"
+       class="<?php echo $page === 'sales' ? 'active' : ''; ?>">
         Sales / Orders
     </a>
 
-    <a href="#">Invoices</a>
-
-    <!-- RETURNS & REFUND -->
-    <a href="admin/returns/index.php">
+    <a href="index.php?page=returns"
+       class="<?php echo $page === 'returns' ? 'active' : ''; ?>">
         Return & Refund
     </a>
 
 </div>
-
 
 
         <!-- ==================================
@@ -978,6 +995,30 @@ $inventoryPages = [
 
                 <?php
                 include __DIR__ . '/admin/inventory/categories.php';
+                ?>
+
+
+            <?php elseif ($page === 'purchase'): ?>
+
+                <!-- PURCHASE DASHBOARD -->
+                <?php
+                include __DIR__ . '/admin/Purchase/dashboard.php';
+                ?>
+
+
+            <?php elseif ($page === 'sales'): ?>
+
+                <!-- SALES / ORDERS PAGE -->
+                <?php
+                include __DIR__ . '/admin/Purchase/sales.php';
+                ?>
+
+
+            <?php elseif ($page === 'returns'): ?>
+
+                <!-- RETURN & REFUND PAGE -->
+                <?php
+                include __DIR__ . '/admin/Purchase/return.php';
                 ?>
 
 
