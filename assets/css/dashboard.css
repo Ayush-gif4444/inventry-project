@@ -1090,3 +1090,33 @@ tbody tr:hover {
 }
 
 }
+
+/* ==========================================
+   STORA - PRODUCT DETAILS PAGE
+========================================== */
+
+.details-overview-card { margin-bottom: 22px; }
+.details-product-header { display: flex; align-items: center; gap: 22px; }
+.details-product-icon { width: 75px; height: 75px; min-width: 75px; border-radius: 16px; background: #eef4ff; color: #3975db; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+.details-product-heading h2 { font-size: 23px; color: #172033; margin-bottom: 7px; }
+.details-product-heading p { color: #778196; font-size: 13px; margin-bottom: 12px; }
+.details-product-heading p strong { color: #344054; }
+.details-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.details-summary-grid, .details-information-card { margin-bottom: 22px; }
+.details-information-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+.details-information-item { padding: 20px 15px; border-bottom: 1px solid #edf0f5; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.details-information-item:nth-child(odd) { border-right: 1px solid #edf0f5; }
+.details-information-item span, .details-description > span { color: #7c879a; font-size: 12px; font-weight: 600; }
+.details-information-item strong { color: #253047; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.details-muted { color: #e09a36; font-size: 11px; }
+.details-description { margin-top: 24px; padding: 20px; background: #f8faff; border: 1px solid #edf0f5; border-radius: 10px; }
+.details-description p { margin-top: 10px; color: #4e5a70; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.details-edit-button { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+@media (max-width: 650px) {
+    .details-product-header { align-items: flex-start; gap: 14px; }
+    .details-product-icon { width: 55px; height: 55px; min-width: 55px; font-size: 23px; }
+    .details-product-heading h2 { font-size: 18px; }
+    .details-information-grid { grid-template-columns: 1fr; }
+    .details-information-item:nth-child(odd) { border-right: none; }
+}
