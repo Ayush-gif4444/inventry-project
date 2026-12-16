@@ -162,3 +162,28 @@ This project is developed for educational/university inventory management purpos
 
 **Developed by:** Ayush-gif4444  
 **Repository:** https://github.com/Ayush-gif4444/Inventry-Management-System
+
+
+### 📋 Inventory Management Module
+
+The Admin Inventory Management module includes:
+
+- **Add Product** – Add new inventory products with item code, name, category, item type, unit, quantity, minimum stock level, and description.
+- **Edit Product** – Update existing inventory product information.
+- **Product Details** – View complete information about individual inventory products.
+- **Category Management** – Create and manage inventory categories.
+- **Category Status Management** – Activate and deactivate categories without permanently deleting them.
+- **Category Validation** – Prevent duplicate category names.
+- **Database Relationships** – Link inventory products with categories using foreign keys.
+- **Product Types** – Support both Consumable and Asset inventory items.
+- **Stock Information** – Store available quantities and minimum stock levels.
+- **Dashboard Integration** – Inventory pages load within the existing dashboard layout, maintaining the sidebar and navigation structure.
+
+### 🗂️ Inventory Database Tables
+
+| Table | Purpose |
+|---|---|
+| `categories` | Stores inventory category names, descriptions, and status. |
+| `inventory_items` | Stores product details, category references, quantities, and stock information. |
+
+**Important:** Categories are deactivated instead of permanently deleted to preserve existing product relationships and allow future reactivation.

@@ -123,7 +123,7 @@ $inventoryPages = [
         STORA | <?php echo htmlspecialchars($pageTitle); ?>
     </title>
 
-    <link rel="stylesheet" href="assets/css/dashboard.css">
+    <link rel="stylesheet" href="assets/css/dashboard.css?v=3">
 
     <link rel="stylesheet" href="assets/css/inventory.css?v=2">
 
