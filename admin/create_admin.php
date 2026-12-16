@@ -3,7 +3,7 @@
 require_once "../config/db.php";
 
 $name = "System Administrator";
-$email = "admin@unistock.com";
+$email = "admin@stora.com";
 $password = password_hash("Admin@123", PASSWORD_DEFAULT);
 
 // Look up the admin role_id
