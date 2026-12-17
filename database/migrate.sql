@@ -2,10 +2,10 @@
 -- ==========================================
 -- DATABASE MIGRATION: Add Authentication Security Columns
 -- ==========================================
--- Run this in phpMyAdmin to update your existing UniversityInventory database
+-- Run this in phpMyAdmin to update your existing stora_db database
 -- ==========================================
 
-USE UniversityInventory;
+USE stora_db;
 
 -- Add new columns to users table
 ALTER TABLE users 

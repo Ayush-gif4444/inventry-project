@@ -1,8 +1,8 @@
 
 
-CREATE DATABASE IF NOT EXISTS UniversityInventory;
+CREATE DATABASE IF NOT EXISTS stora_db;
 
-USE UniversityInventory;
+USE stora_db;
 
 -- 1. DEPARTMENTS
 CREATE TABLE IF NOT EXISTS departments (
